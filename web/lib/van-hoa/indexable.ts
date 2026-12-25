@@ -1,7 +1,6 @@
 /** Trang /van-hoa/ nào được Google lập chỉ mục. Dùng chung cho metadata và sitemap (chỉ import tương đối: sitemap chạy ngoài Next). */
-import { type SolarDate, vietnamDateOf } from "@licham/core";
+import { type CanChi, type SolarDate, vietnamDateOf } from "@licham/core";
 import { currentTime } from "../clock";
-import type { CanChi } from "../tuoi";
 import { NAM_SU_KIEN } from "./data/nam-su-kien";
 import type { Eclipse } from "./eclipses";
 import { eventsOfCanChi } from "./logic";
