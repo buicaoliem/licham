@@ -6,6 +6,8 @@
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   // The temporary workers.dev address is disabled; the custom domain is the only entry point.
   "workers_dev": false,
+  // Preview URLs (*.workers.dev của từng phiên bản) cũng tắt; không khai báo thì lần deploy sẽ bật lại.
+  "preview_urls": false,
   "assets": {
     "directory": ".open-next/assets",
     "binding": "ASSETS",
