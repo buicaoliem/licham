@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { canChiOfYear, jdFromDate } from "@licham/core";
+import { jdFromDate } from "@licham/core";
 import { Breadcrumb } from "@/components/calendar/Breadcrumb";
 import { ShareButton } from "@/components/ShareButton";
 import { LeFlagIllustration, LeHeroIllustration, hasHeroIllustration } from "@/components/LeIllustration";
@@ -19,6 +19,7 @@ import { LE_LIST, LE_NHOM_LABEL, leBySlug, leKhac } from "@/lib/le";
 import { countdownSlugForLe } from "@/lib/countdown";
 import { daysUntil, nextOccurrence, tenYearTable } from "@/lib/le-date-engine";
 import { LE_LICH_LABEL, leArt, leItem, leLichKind, leRuleLabel } from "@/lib/le-hub";
+import { leMetaDescription, leRowLabel } from "@/lib/le-year";
 import { getRelatedHolidays, googleCalendarUrl, icsDataUri } from "@/lib/holiday";
 import { buildShareUrl } from "@/lib/share";
 import { SITE_URL } from "@/lib/site";
@@ -44,10 +45,10 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const page = leBySlug(slug);
   if (!page) return {};
   const today = getVietnamToday();
-  const { year } = nextOccurrence(page, today);
+  const year = nextOccurrence(page, today).solar.year;
   return {
     title: `${page.tieuDe} ${year} là ngày nào? | Lịch Âm`,
-    description: page.moTa,
+    description: leMetaDescription(page, today),
     alternates: { canonical: `/le/${slug}/` },
   };
 }
@@ -85,6 +86,8 @@ export default async function LePage({ params }: { params: Promise<{ slug: strin
   const today = getVietnamToday();
   const todayJd = jdFromDate(today.day, today.month, today.year);
   const { year, solar, canChi, lunarLabel, weekday } = nextOccurrence(page, today);
+  // `year` là năm hàng (năm âm với lễ âm), chỉ để dựng bảng và đếm số năm tưởng niệm; cạnh tên lễ dùng `namDuong`.
+  const namDuong = solar.year;
   const soNgayConLai = daysUntil(today, solar);
   const rows = tenYearTable(page, year - YEARS_BEFORE, year + YEARS_AFTER);
   const related = getRelatedHolidays(page.slug, today, 4);
@@ -125,13 +128,13 @@ export default async function LePage({ params }: { params: Promise<{ slug: strin
     : "Không. Đây không phải ngày nghỉ lễ theo quy định, người lao động đi làm bình thường.";
   const faqAmDuong =
     page.lich === "am" || page.lich === "am-cuoi-thang"
-      ? `${page.tieuDe} tính theo âm lịch, rơi vào ngày ${lunarLabel} âm lịch, tức ngày ${pad2(solar.day)}/${pad2(solar.month)}/${solar.year} dương lịch năm ${year}.`
+      ? `${page.tieuDe} tính theo âm lịch, rơi vào ngày ${lunarLabel} âm lịch, tức ngày ${pad2(solar.day)}/${pad2(solar.month)}/${solar.year} dương lịch năm ${namDuong}.`
       : page.lich === "tiet-khi"
-        ? `${page.tieuDe} không tính theo ngày âm lịch cố định mà theo tiết ${page.ngayChinh.tietKhi} (vị trí Mặt Trời), nên luôn rơi vào khoảng 4–5/4 dương lịch. Năm ${year} là ngày ${pad2(solar.day)}/${pad2(solar.month)}, nhằm ngày ${lunarLabel} âm lịch năm ${canChi}.`
+        ? `${page.tieuDe} không tính theo ngày âm lịch cố định mà theo tiết ${page.ngayChinh.tietKhi} (vị trí Mặt Trời), nên luôn rơi vào khoảng 4–5/4 dương lịch. Năm ${namDuong} là ngày ${pad2(solar.day)}/${pad2(solar.month)}, nhằm ngày ${lunarLabel} âm lịch năm ${canChi}.`
         : `${page.tieuDe} tính theo dương lịch, ngày ${pad2(solar.day)}/${pad2(solar.month)}, nhằm ngày ${lunarLabel} âm lịch năm ${canChi}.`;
 
   const faqItems = [
-    { q: `${page.tieuDe} ${year} vào ngày nào, thứ mấy?`, a: faqDate },
+    { q: `${page.tieuDe} ${namDuong} vào ngày nào, thứ mấy?`, a: faqDate },
     { q: `${page.tieuDe} có được nghỉ làm không?`, a: faqNghi },
     { q: `${page.tieuDe} tính theo âm lịch hay dương lịch?`, a: faqAmDuong },
   ];
@@ -234,7 +237,7 @@ export default async function LePage({ params }: { params: Promise<{ slug: strin
                 {LE_NHOM_LABEL[page.nhom]} · {badgeLich}
               </div>
               <h1 className="ch-h1">
-                {page.tieuDe} {year} là ngày nào?
+                {page.tieuDe} {namDuong} là ngày nào?
               </h1>
               <p className="ch-lead">{page.moTa}</p>
               {namGocOrMatLine && <p className="le-hero-line">{namGocOrMatLine}</p>}
@@ -262,18 +265,18 @@ export default async function LePage({ params }: { params: Promise<{ slug: strin
               <div className="vk-meta le-meta">
                 <a
                   className="btn"
-                  href={googleCalendarUrl(`${page.tieuDe} ${year}`, solar, calDetails)}
+                  href={googleCalendarUrl(`${page.tieuDe} ${namDuong}`, solar, calDetails)}
                   target="_blank"
                   rel="noopener noreferrer"
-                  aria-label={`Thêm ${page.tieuDe} ${year} (${pad2(solar.day)}/${pad2(solar.month)}/${solar.year}) vào Google Calendar`}
+                  aria-label={`Thêm ${page.tieuDe} ${namDuong} (${pad2(solar.day)}/${pad2(solar.month)}/${solar.year}) vào Google Calendar`}
                 >
                   <Icon name="calPlus" size={17} />
                   Thêm vào lịch
                 </a>
                 <ShareButton
                   url={buildShareUrl(`/le/${page.slug}/`)}
-                  title={`${page.tieuDe} ${year}`}
-                  text={`${page.tieuDe} năm ${year} rơi vào ngày ${pad2(solar.day)}/${pad2(solar.month)}/${solar.year}.`}
+                  title={`${page.tieuDe} ${namDuong}`}
+                  text={`${page.tieuDe} năm ${namDuong} rơi vào ngày ${pad2(solar.day)}/${pad2(solar.month)}/${solar.year}.`}
                 />
                 {countdownSlug && (
                   <Link className="btn" href={`/countdown/${countdownSlug}/`}>
@@ -341,7 +344,7 @@ export default async function LePage({ params }: { params: Promise<{ slug: strin
               <div className="le-nghi">
                 <div className="le-nghi-h">
                   <Icon name="calendar" size={20} />
-                  Lịch nghỉ {page.tieuDe} {year}
+                  Lịch nghỉ {page.tieuDe} {namDuong}
                 </div>
                 <div className="le-nghi-g">
                   <div>
@@ -381,7 +384,7 @@ export default async function LePage({ params }: { params: Promise<{ slug: strin
                     return (
                       <tr key={r.year} className={isPast ? "qua" : isNext ? "toi" : undefined}>
                         <td data-k="Năm">
-                          {page.lich === "am-cuoi-thang" ? `Giao thừa Tết ${canChiOfYear(r.year + 1).name}` : `${r.year} · ${r.canChi}`}
+                          {leRowLabel(page, r)}
                         </td>
                         <td data-k="Âm lịch">{r.lunarLabel}</td>
                         <td data-k="Dương lịch">
@@ -393,11 +396,11 @@ export default async function LePage({ params }: { params: Promise<{ slug: strin
                         </td>
                         <td data-k="Thứ">{WEEKDAY_LONG[r.weekday]}</td>
                         <td data-k="Thêm vào lịch">
-                          <a href={googleCalendarUrl(`${page.tieuDe} ${r.year}`, r.solar, calDetails)} target="_blank" rel="noopener noreferrer">
+                          <a href={googleCalendarUrl(`${page.tieuDe} ${r.solar.year}`, r.solar, calDetails)} target="_blank" rel="noopener noreferrer">
                             Google
                           </a>
                           {" · "}
-                          <a href={icsDataUri(`${page.tieuDe} ${r.year}`, r.solar, page.slug, page.moTa)} download={`${page.slug}-${r.solar.year}.ics`}>
+                          <a href={icsDataUri(`${page.tieuDe} ${r.solar.year}`, r.solar, page.slug, page.moTa)} download={`${page.slug}-${r.solar.year}.ics`}>
                             .ics
                           </a>
                         </td>
@@ -462,7 +465,7 @@ export default async function LePage({ params }: { params: Promise<{ slug: strin
                     <Icon name="hourglass" size={18} />
                     <span>
                       <b>
-                        Đếm ngược {page.ten} {year}
+                        Đếm ngược {page.ten} {namDuong}
                       </b>
                       <small>Số ngày còn lại, ngày dương và ngày âm</small>
                     </span>

@@ -8,10 +8,10 @@ import { hasHeroIllustration } from "@/components/LeIllustration";
 import { leImage, tietKhiImage, tietKhiMua, tietKhiSlug } from "@/lib/heritage-assets";
 import { LE_LIST, LE_NHOM_LABEL, type LeNhom, type LePage } from "@/lib/le";
 import { daysUntil, nextOccurrence } from "@/lib/le-date-engine";
+import { MONTH_AM } from "@/lib/le-year";
 
 export type LeLichKind = "am" | "duong" | "tiet-khi";
 
-const MONTH_AM = ["Giêng", "Hai", "Ba", "Tư", "Năm", "Sáu", "Bảy", "Tám", "Chín", "Mười", "Mười một", "Chạp"];
 const THU = ["Chủ nhật", "thứ Hai", "thứ Ba", "thứ Tư", "thứ Năm", "thứ Sáu", "thứ Bảy"];
 
 export function leLichKind(page: LePage): LeLichKind {

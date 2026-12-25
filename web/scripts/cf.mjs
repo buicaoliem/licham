@@ -14,6 +14,9 @@ if (!["build", "preview", "deploy"].includes(cmd ?? "")) {
 process.env.VAN_HOA_PUBLIC ??= "1";
 process.env.TZ ??= "Asia/Ho_Chi_Minh";
 
+// Next 15 hết hỗ trợ từ 10/2026 nên OpenNext từ chối build nếu không có cờ này. Bỏ khi đã nâng lên Next còn hỗ trợ.
+if (cmd === "build") rest.push("--dangerouslyUseUnsupportedNextVersion");
+
 const r = spawnSync("pnpm", ["exec", "opennextjs-cloudflare", cmd, ...rest], { stdio: "inherit", shell: true, env: process.env });
 if (r.status !== 0) process.exit(r.status ?? 1);
 

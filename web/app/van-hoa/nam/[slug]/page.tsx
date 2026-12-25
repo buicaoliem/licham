@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { ChShell } from "@/components/heritage/ChShell";
 import { NamYear } from "@/components/van-hoa/tpl/NamYear";
 import { VAN_HOA_PUBLIC } from "@/lib/van-hoa/config";
+import { isNamIndexable, vanHoaRobots } from "@/lib/van-hoa/indexable";
 import { CAN_CHI_YEAR_SLUGS } from "@/lib/van-hoa/logic";
 import { ALL_CAN_CHI, canChiSlug } from "@/lib/tuoi";
 
@@ -20,7 +21,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     title: `Năm ${cc.name} trong lịch sử | Lịch Âm`,
     description: `Các dấu mốc lịch sử của những năm ${cc.name}, xếp theo dòng thời gian.`,
     alternates: { canonical: `/van-hoa/nam/${slug}/` },
-    robots: VAN_HOA_PUBLIC ? { index: true, follow: true } : { index: false, follow: false },
+    robots: vanHoaRobots(VAN_HOA_PUBLIC, isNamIndexable(cc)),
   };
 }
 

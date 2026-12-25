@@ -12,6 +12,7 @@ import { NHOM_ICON } from "@/components/heritage/vanKhanUi";
 import { heritageSlot } from "@/lib/heritage-assets";
 import { vanKhanImagePaths } from "@/lib/van-khan-anh";
 import { LE_LIST } from "@/lib/le";
+import { vanKhanLeYear } from "@/lib/le-year";
 import { getVietnamToday } from "@/lib/today";
 import { VAN_KHAN_LIST, splitFillIns, vanKhanBySlug, vanKhanLienQuan } from "@/lib/van-khan";
 import { viecLienQuanKhan } from "@/lib/van-khan-viec";
@@ -22,11 +23,15 @@ export function generateStaticParams() {
 
 export const dynamicParams = false;
 
+// Năm trên tiêu đề đổi theo ngày hôm nay, nên trang phải được dựng lại chứ không đóng băng từ lúc build.
+export const revalidate = 86400;
+
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
   const bai = vanKhanBySlug(slug);
   if (!bai) return {};
-  const year = getVietnamToday().year;
+  const today = getVietnamToday();
+  const year = vanKhanLeYear(bai, today) ?? today.year;
   return {
     title: `${bai.ten} ${year} — đầy đủ sắm lễ | Lịch Âm`,
     description: bai.moTa,
@@ -78,6 +83,7 @@ export default async function VanKhanPage({ params }: { params: Promise<{ slug: 
   const viecLienQuan = viecLienQuanKhan(bai.slug);
 
   const coNhieuPhan = bai.baiKhan.length > 1;
+  const namLe = vanKhanLeYear(bai, getVietnamToday());
   const tenNgan = bai.ten.replace(/^Văn khấn /, "");
   const anh = vanKhanImagePaths(bai.slug, bai.nhom);
   const coAnh = heritageVisible(anh.own, anh.nhom);
@@ -128,7 +134,7 @@ export default async function VanKhanPage({ params }: { params: Promise<{ slug: 
                 <Icon name={NHOM_ICON[bai.nhom]} size={15} />
                 Văn khấn · {bai.nhom}
               </div>
-              <h1 className="ch-h1">{bai.ten}</h1>
+              <h1 className="ch-h1">{namLe ? `${bai.ten} ${namLe}` : bai.ten}</h1>
               <p className="ch-lead">{bai.moTa}</p>
               <VanKhanActions bai={bai} />
             </div>
